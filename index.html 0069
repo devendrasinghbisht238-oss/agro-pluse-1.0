@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGRO-MESH OS // Enterprise Crop Command Platform</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #050806;
+            --bg-card: rgba(16, 26, 20, 0.5);
+            --border-glow: rgba(16, 185, 129, 0.12);
+            --emerald: #10b981;
+            --emerald-glow: rgba(16, 185, 129, 0.3);
+            --cyan: #06b6d4;
+            --amber: #f59e0b;
+            --violet: #8b5cf6;
+            --text-main: #f3f4f6;
+            --text-muted: #6b7280;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar Architecture Navigation */
+        aside {
+            width: 280px;
+            background: rgba(10, 15, 12, 0.8);
+            border-right: 1px solid var(--border-glow);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 30px 20px;
+            z-index: 10;
+        }
+
+        .brand h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #fff;
+        }
+        .brand h1 span { color: var(--emerald); text-shadow: 0 0 10px var(--emerald-glow); }
+        .brand p { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; }
+
+        nav { display: flex; flex-direction: column; gap: 8px; margin-top: 40px; flex-grow: 1; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.25s ease;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover { color: #fff; background: rgba(255,255,255,0.02); }
+        .nav-item.active {
+            color: #fff;
+            background: rgba(16, 185, 129, 0.08);
+            border-color: var(--border-glow);
+        }
+
+        /* Main Workspace Container */
+        main {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .view-section { display: none; animation: fadeIn 0.4s ease forwards; }
+        .view-section.active-view { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .view-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border-glow);
+            padding-bottom: 20px;
+        }
+        .view-header h2 { font-size: 1.6rem; font-weight: 600; }
+        .view-header p { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+
+        /* Modern Dashboard Layout Frameworks */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 30px;
+        }
+        @media (max-width: 1200px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        /* Live Camera Vision Viewport HUD */
+        .vision-viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/10;
+            background: #000;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+        .vision-viewport img { width: 100%; height: 100%; object-fit: cover; }
+        .hud-overlay {
+            position: absolute;
+            top: 20px; left: 20px; right: 20px; bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+        .ai-box {
+            position: absolute;
+            top: 30%; left: 35%; width: 30%; height: 40%;
+            border: 2px dashed var(--emerald);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+            border-radius: 6px;
+        }
+        .ai-tag {
+            position: absolute;
+            top: -22px; left: -2px;
+            background: var(--emerald);
+            color: #000;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 4px 4px 0 0;
+            font-size: 0.65rem;
+        }
+
+        /* Analytics Data Subgrid Layouts */
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .metric-tile {
+            background: rgba(255,255,255,0.01);
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+        .metric-tile label { display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+        .metric-tile div { font-family: 'JetBrains Mono', monospace; font-size: 1.5rem; font-weight: 600; }
+
+        .chart-box { position: relative; width: 100%; height: 260px; margin-top: 10px; }
+        
+        /* Global State Badges */
+        .badge { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.3); padding: 6px 14px; border-radius: 20px; font-family:'JetBrains Mono'; font-size:0.75rem; color:var(--emerald); }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="brand">
+            <h1>AGRO-MESH <span>OS</span></h1>
+            <p>Regional Management Portal</p>
+        </div>
+        
+        <nav>
+            <div class="nav-item active" onclick="switchView('glove-view', this)">
+                <i class="fa-solid fa-hand-front-left"></i> AGRO-PULSE Wearable
+            </div>
+            <div class="nav-item" onclick="switchView('mesh-view', this)">
+                <i class="fa-solid fa-network-wired"></i> Field Mesh System
+            </div>
+        </nav>
+
+        <div class="status-badge-footer" style="font-family:'JetBrains Mono'; font-size:0.7rem; color:var(--text-muted);">
+            SYS_SECURE // V1.0.4
+        </div>
+    </aside>
+
+    <main>
+        
+        <section id="glove-view" class="view-section active-view">
+            <div class="view-header">
+                <div>
+                    <h2>AGRO-PULSE 1.0 Wearable</h2>
+                    <p>Edge Harvesting Glove Telemetry Matrix</p>
+                </div>
+                <div class="badge"><i class="fa-solid fa-wifi"></i> NODE_01_CONNECTED</div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="glass-card">
+                    <div class="card-heading" style="margin-bottom:15px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase;"><i class="fa-solid fa-eye"></i> Edge Vision Stream</div>
+                    <div class="vision-viewport">
+                        <div class="hud-simulation-canvas" style="width:100%; height:100%; background: radial-gradient(circle, rgba(0,0,0,0.1) 0%, #000 100%), url('https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&q=80&w=800'); background-size:cover; background-position:center;"></div>
+                        <div class="hud-overlay">
+                            <div style="color:var(--emerald)">[EDGE ML OBJECT CLASSIFICATION]</div>
+                            <div class="clockDisplay">00:00:00 UTC</div>
+                        </div>
+                        <div class="ai-box"><div id="gloveRipenessTag" class="ai-tag">SCANNING...</div></div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-heading" style="margin-bottom:20px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase;"><i class="fa-solid fa-chart-line"></i> Spectrometric Telemetry</div>
+                    
+                    <div class="metrics-row">
+                        <div class="metric-tile" style="border-top:2px solid var(--emerald)">
+                            <label>Sugar (Brix)</label>
+                            <div id="brix-out" style="color:var(--emerald)">0.0</div>
+                        </div>
+                        <div class="metric-tile" style="border-top:2px solid var(--cyan)">
+                            <label>Chlorophyll</label>
+                            <div id="chlo-out" style="color:var(--cyan)">0</div>
+                        </div>
+                        <div class="metric-tile" style="border-top:2px solid var(--amber)">
+                            <label>Grip Pressure</label>
+                            <div id="force-out" style="color:var(--amber)">0.0 N</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-box">
+                        <canvas id="gloveSpectralChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="mesh-view" class="view-section">
+            <div class="view-header">
+                <div>
+                    <h2>Field Mesh Network Array</h2>
+                    <p>Macro Environmental & Ambient Tracker Infrastructure</p>
+                </div>
+                <div class="badge" style="color:var(--cyan); border-color:rgba(6,182,212,0.3); background:rgba(6,182,212,0.05);"><i class="fa-solid fa-circle-nodes"></i> MESH_MESH_SECURE</div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="glass-card">
+                    <div class="card-heading" style="margin-bottom:20px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase;"><i class="fa-solid fa-cloud-sun"></i> Ambient Sensor Matrix</div>
+                    
+                    <div class="metrics-row">
+                        <div class="metric-tile" style="border-top:2px solid var(--cyan)">
+                            <label>Ambient Temp</label>
+                            <div id="temp-out" style="color:var(--cyan)">28.4°C</div>
+                        </div>
+                        <div class="metric-tile" style="border-top:2px solid var(--violet)">
+                            <label>Humidity</label>
+                            <div id="hum-out" style="color:var(--violet)">62%</div>
+                        </div>
+                        <div class="metric-tile" style="border-top:2px solid var(--emerald)">
+                            <label>Solar Array V</label>
+                            <div id="solar-out" style="color:var(--emerald)">4.15 V</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-box">
+                        <canvas id="fieldEnvironmentalChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-heading" style="margin-bottom:15px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase;"><i class="fa-solid fa-tower-broadcast"></i> Mesh Node Network Status Log</div>
+                    <div style="font-family:'JetBrains Mono', monospace; font-size:0.8rem; line-height:1.6; background:rgba(0,0,0,0.3); padding:20px; border-radius:12px; height:340px; overflow-y:auto; border:1px solid rgba(255,255,255,0.02);" id="systemLogOutput">
+                        <div style="color:var(--emerald)">[INFO] Boot sequence completed cleanly. Mesh Node active.</div>
+                        <div style="color:var(--cyan)">[DATA] Listening for incoming Server-Sent Event pipelines...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Tab switching logic mechanism
+        function switchView(viewId, element) {
+            document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active-view'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            document.getElementById(viewId).classList.add('active-view');
+            element.classList.add('active');
+        }
+
+        [span_4](start_span)// Initialize Site 1: AS7262 Spectroscopy Chart[span_4](end_span)
+        const ctxGlove = document.getElementById('gloveSpectralChart').getContext('2d');
+        const gloveChart = new Chart(ctxGlove, {
+            type: 'bar',
+            data: {
+                labels: ['450nm', '500nm', '550nm', '570nm', '600nm', '650nm'],
+                datasets: [{
+                    data: [0, 0, 0, 0, 0, 0],
+                    backgroundColor: ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ea580c', '#dc2626'],
+                    borderRadius: 6
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+
+        // Initialize Site 2: Historical Field Trends Graph
+        const ctxField = document.getElementById('fieldEnvironmentalChart').getContext('2d');
+        const fieldChart = new Chart(ctxField, {
+            type: 'line',
+            data: {
+                labels: ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'],
+                datasets: [
+                    { label: 'Temp (°C)', data: [26, 27, 28, 29, 28, 28.4], borderColor: '#06b6d4', tension: 0.4 },
+                    { label: 'Humidity (%)', data: [65, 64, 61, 59, 60, 62], borderColor: '#8b5cf6', tension: 0.4 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        // Integrated High-Level Presentation Simulator
+        setInterval(() => {
+            [span_5](start_span)// Update Site 1: Glove Metrics[span_5](end_span)
+            const brix = (Math.random() * 8 + 1).toFixed(1);
+            const force = (Math.random() * 3.5).toFixed(1);
+            const chlorophyll = Math.floor(Math.random() * 200 + 150);
+
+            document.getElementById('brix-out').innerText = brix;
+            document.getElementById('chlo-out').innerText = chlorophyll;
+            document.getElementById('force-out').innerText = force + " N";
+
+            let ripLabel = "UNRIPE";
+            if(brix > 3 && brix < 6) ripLabel = "MATURE";
+            if(brix >= 6) ripLabel = "OVERRIPE";
+            document.getElementById('gloveRipenessTag').innerText = `FRUIT: ${ripLabel} (${(Math.random()*4 + 94).toFixed(1)}%)`;
+
+            gloveChart.data.datasets[0].data = Array.from({length: 6}, () => Math.floor(Math.random() * 400 + 100));
+            gloveChart.update();
+
+            [span_6](start_span)[span_7](start_span)// Update Site 2: Ambient Tracking Loop Context[span_6](end_span)[span_7](end_span)
+            [span_8](start_span)const newSolarV = (Math.random() * 0.4 + 3.9).toFixed(2);[span_8](end_span)
+            [span_9](start_span)document.getElementById('solar-out').innerText = newSolarV + " V";[span_9](end_span)
+
+            // Dynamic runtime log console entries
+            const log = document.getElementById('systemLogOutput');
+            const newLogMsg = document.createElement('div');
+            newLogMsg.style.color = "rgba(255,255,255,0.4)";
+            newLogMsg.innerText = `[TELEMETRY] Sugar: ${brix} Brix | Load Squeeze Force: ${force}N logged successfully.`;
+            log.appendChild(newLogMsg);
+            if(log.childNodes.length > 10) log.removeChild(log.childNodes[0]);
+            log.scrollTop = log.scrollHeight;
+
+        }, 1200);
+
+        // System clock configuration sync
+        setInterval(() => {
+            document.querySelectorAll('.clockDisplay').forEach(el => {
+                el.innerText = new Date().toISOString().replace('T', ' ').substring(0, 19) + " UTC";
+            });
+        }, 1000);
+    </script>
+</body>
+</html>
